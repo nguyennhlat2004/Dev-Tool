@@ -1,0 +1,540 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+local CONFIG_FILE = "tpcache_nhat0258.txt"
+local canUseConfig = (writefile ~= nil and readfile ~= nil and isfile ~= nil)
+
+local function safeWriteFile(path, data)
+	if not canUseConfig then return end
+	pcall(writefile, path, data)
+end
+
+local function safeReadFile(path)
+	if not canUseConfig or not isfile(path) then return nil end
+	local ok, content = pcall(readfile, path)
+	if ok then
+		return content
+	end
+	return nil
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+ScreenGui.DisplayOrder = 999999
+ScreenGui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 210, 0, 185)
+Frame.Position = UDim2.new(0.5, -105, 0.5, -92)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.BorderSizePixel = 0
+Frame.Active = true
+Frame.Draggable = true
+Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+Frame.Parent = ScreenGui
+local corner = Instance.new("UICorner", Frame)
+corner.CornerRadius = UDim.new(0, 10)
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 22)
+TitleBar.Position = UDim2.new(0, 0, 0, 0)
+TitleBar.BackgroundTransparency = 1
+TitleBar.Parent = Frame
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(1, -80, 1, 0)
+TitleLabel.Position = UDim2.new(0, 6, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "Teleport - Dev Tool"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.TextSize = 14
+TitleLabel.Font = Enum.Font.SourceSansBold
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = TitleBar
+
+local ButtonsFrame = Instance.new("Frame")
+ButtonsFrame.Size = UDim2.new(0, 70, 1, 0)
+ButtonsFrame.AnchorPoint = Vector2.new(1, 0.5)
+ButtonsFrame.Position = UDim2.new(1, -4, 0.5, 0)
+ButtonsFrame.BackgroundTransparency = 1
+ButtonsFrame.Parent = TitleBar
+
+local buttonsLayout = Instance.new("UIListLayout")
+buttonsLayout.FillDirection = Enum.FillDirection.Horizontal
+buttonsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+buttonsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+buttonsLayout.Padding = UDim.new(0, 2)
+buttonsLayout.Parent = ButtonsFrame
+
+local PlusBtn = Instance.new("TextButton")
+PlusBtn.Size = UDim2.new(0, 20, 0, 20)
+PlusBtn.Text = "+"
+PlusBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+PlusBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+PlusBtn.TextSize = 14
+PlusBtn.Font = Enum.Font.SourceSansBold
+PlusBtn.BorderSizePixel = 0
+PlusBtn.Parent = ButtonsFrame
+local plusCorner = Instance.new("UICorner", PlusBtn)
+plusCorner.CornerRadius = UDim.new(0, 5)
+
+local MinusBtn = Instance.new("TextButton")
+MinusBtn.Size = UDim2.new(0, 20, 0, 20)
+MinusBtn.Text = "-"
+MinusBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+MinusBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinusBtn.TextSize = 14
+MinusBtn.Font = Enum.Font.SourceSansBold
+MinusBtn.BorderSizePixel = 0
+MinusBtn.Parent = ButtonsFrame
+local minusCorner = Instance.new("UICorner", MinusBtn)
+minusCorner.CornerRadius = UDim.new(0, 5)
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 20, 0, 20)
+CloseBtn.Text = "X"
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 14
+CloseBtn.Font = Enum.Font.SourceSansBold
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Parent = ButtonsFrame
+local closeCorner = Instance.new("UICorner", CloseBtn)
+closeCorner.CornerRadius = UDim.new(0, 5)
+
+local TabBar = Instance.new("ScrollingFrame")
+TabBar.Size = UDim2.new(1, -12, 0, 22)
+TabBar.Position = UDim2.new(0, 6, 0, 24)
+TabBar.BackgroundTransparency = 1
+TabBar.BorderSizePixel = 0
+TabBar.ScrollBarThickness = 5
+TabBar.ScrollingDirection = Enum.ScrollingDirection.X
+TabBar.CanvasSize = UDim2.new(0, 0, 0, 0)
+TabBar.VerticalScrollBarInset = Enum.ScrollBarInset.None
+TabBar.HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+TabBar.Parent = Frame
+
+local TabsLayout = Instance.new("UIListLayout")
+TabsLayout.FillDirection = Enum.FillDirection.Horizontal
+TabsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+TabsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+TabsLayout.Padding = UDim.new(0, 4)
+TabsLayout.Parent = TabBar
+
+TabsLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	TabBar.CanvasSize = UDim2.new(0, TabsLayout.AbsoluteContentSize.X, 0, 0)
+end)
+
+local TextBox = Instance.new("TextBox")
+TextBox.Size = UDim2.new(1, -16, 0, 32)
+TextBox.Position = UDim2.new(0, 8, 0, 50)
+TextBox.PlaceholderText = "X, Y, Z"
+TextBox.Text = ""
+TextBox.ClearTextOnFocus = false
+TextBox.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+TextBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+TextBox.TextSize = 16
+TextBox.Font = Enum.Font.SourceSans
+TextBox.BorderSizePixel = 0
+TextBox.Parent = Frame
+local tbCorner = Instance.new("UICorner", TextBox)
+tbCorner.CornerRadius = UDim.new(0, 6)
+
+local SetBtn = Instance.new("TextButton")
+SetBtn.Size = UDim2.new(1, -16, 0, 34)
+SetBtn.Position = UDim2.new(0, 8, 0, 88)
+SetBtn.Text = "Set Coordinates"
+SetBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+SetBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SetBtn.TextSize = 14
+SetBtn.Font = Enum.Font.SourceSansBold
+SetBtn.BorderSizePixel = 0
+SetBtn.Parent = Frame
+local setCorner = Instance.new("UICorner", SetBtn)
+setCorner.CornerRadius = UDim.new(0, 6)
+
+local TpBtn = Instance.new("TextButton")
+TpBtn.Size = UDim2.new(1, -16, 0, 34)
+TpBtn.Position = UDim2.new(0, 8, 0, 128)
+TpBtn.Text = "Tp To Coordinates"
+TpBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+TpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+TpBtn.TextSize = 14
+TpBtn.Font = Enum.Font.SourceSansBold
+TpBtn.BorderSizePixel = 0
+TpBtn.Parent = Frame
+local tpCorner = Instance.new("UICorner", TpBtn)
+tpCorner.CornerRadius = UDim.new(0, 6)
+
+local FooterLabel = Instance.new("TextLabel")
+FooterLabel.Size = UDim2.new(1, -10, 0, 14)
+FooterLabel.AnchorPoint = Vector2.new(0.5, 1)
+FooterLabel.Position = UDim2.new(0.5, 0, 1, -3)
+FooterLabel.BackgroundTransparency = 1
+FooterLabel.Text = "By nhat0258"
+FooterLabel.TextColor3 = Color3.fromRGB(170, 170, 170)
+FooterLabel.TextSize = 12
+FooterLabel.Font = Enum.Font.SourceSansItalic
+FooterLabel.TextXAlignment = Enum.TextXAlignment.Center
+FooterLabel.Parent = Frame
+
+local LogoBtn = Instance.new("TextButton")
+LogoBtn.Size = UDim2.new(0, 52, 0, 52)
+LogoBtn.Position = UDim2.new(0, 10, 0.5, -26)
+LogoBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+LogoBtn.Text = "Tp"
+LogoBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+LogoBtn.TextSize = 18
+LogoBtn.Font = Enum.Font.SourceSansBold
+LogoBtn.BorderSizePixel = 0
+LogoBtn.Active = true
+LogoBtn.Draggable = true
+LogoBtn.AutoButtonColor = true
+LogoBtn.Parent = ScreenGui
+local logoCorner = Instance.new("UICorner", LogoBtn)
+logoCorner.CornerRadius = UDim.new(0, 8)
+
+local tabs = {}
+local currentTabIndex = 1
+local maxTabs = 30
+local confirmOpen = false
+
+local function SaveCurrentTabText()
+	if tabs[currentTabIndex] then
+		tabs[currentTabIndex].Text = TextBox.Text
+	end
+end
+
+local function SwitchToTab(index)
+	if not tabs[index] then return end
+	currentTabIndex = index
+	TextBox.Text = tabs[index].Text or ""
+	for i, tab in ipairs(tabs) do
+		if i == currentTabIndex then
+			tab.Button.BackgroundColor3 = Color3.fromRGB(90, 90, 90)
+		else
+			tab.Button.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+		end
+	end
+end
+
+local function ScrollTabsToEnd()
+	task.spawn(function()
+		RunService.RenderStepped:Wait()
+		local contentWidth = TabsLayout.AbsoluteContentSize.X
+		local viewWidth = TabBar.AbsoluteSize.X
+		local targetX = math.max(0, contentWidth - viewWidth)
+		TabBar.CanvasPosition = Vector2.new(targetX, 0)
+	end)
+end
+
+local function SaveConfig()
+	if not canUseConfig then return end
+	local lines = {}
+	table.insert(lines, tostring(currentTabIndex))
+	for i, tab in ipairs(tabs) do
+		table.insert(lines, tab.Button.Text or "")
+		table.insert(lines, tab.Text or "")
+	end
+	local data = table.concat(lines, "\n")
+	safeWriteFile(CONFIG_FILE, data)
+end
+
+local function OpenRenameBox(tabData)
+	if tabData.Renaming then return end
+	tabData.Renaming = true
+	local btn = tabData.Button
+	local renameBox = Instance.new("TextBox")
+	renameBox.Size = UDim2.new(1, 0, 1, 0)
+	renameBox.Position = UDim2.new(0, 0, 0, 0)
+	renameBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	renameBox.BorderSizePixel = 0
+	renameBox.Text = btn.Text
+	renameBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+	renameBox.TextSize = 13
+	renameBox.Font = Enum.Font.SourceSansBold
+	renameBox.ClearTextOnFocus = false
+	renameBox.Parent = btn
+	renameBox.ZIndex = btn.ZIndex + 1
+	local rCorner = Instance.new("UICorner", renameBox)
+	rCorner.CornerRadius = UDim.new(0, 5)
+	renameBox:CaptureFocus()
+	renameBox.FocusLost:Connect(function()
+		local newName = renameBox.Text
+		if newName ~= "" then
+			btn.Text = newName
+		end
+		renameBox:Destroy()
+		tabData.Renaming = false
+		SaveConfig()
+	end)
+end
+
+local function CreateTab(initialText)
+	if #tabs >= maxTabs then return end
+	local tabData = {}
+	local tabBtn = Instance.new("TextButton")
+	tabBtn.Size = UDim2.new(0, 75, 1, 0)
+	tabBtn.Text = "Tab " .. tostring(#tabs + 1)
+	tabBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	tabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	tabBtn.TextSize = 13
+	tabBtn.Font = Enum.Font.SourceSansBold
+	tabBtn.BorderSizePixel = 0
+	tabBtn.Parent = TabBar
+	local tabCorner = Instance.new("UICorner", tabBtn)
+	tabCorner.CornerRadius = UDim.new(0, 5)
+	tabData.Button = tabBtn
+	tabData.Text = initialText or ""
+	tabData.Renaming = false
+	tabData._lastClick = 0
+	table.insert(tabs, tabData)
+	local doubleClickTime = 0.3
+	tabBtn.MouseButton1Click:Connect(function()
+		if confirmOpen then return end
+		local now = tick()
+		local index = table.find(tabs, tabData)
+		if not index then return end
+		if now - tabData._lastClick <= doubleClickTime then
+			tabData._lastClick = 0
+			OpenRenameBox(tabData)
+		else
+			tabData._lastClick = now
+			SaveCurrentTabText()
+			SwitchToTab(index)
+			SaveConfig()
+		end
+	end)
+	return #tabs
+end
+
+local function TryLoadConfig()
+	if not canUseConfig then return false end
+	local content = safeReadFile(CONFIG_FILE)
+	if not content or content == "" then return false end
+	local lines = {}
+	for line in string.gmatch(content, "([^\n]*)\n?") do
+		if line == "" and #lines == 0 then
+		else
+			table.insert(lines, line)
+		end
+	end
+	if #lines < 1 then return false end
+	local idxLine = tonumber(lines[1]) or 1
+	if #lines > 1 then
+		for i = 2, #lines, 2 do
+			local name = lines[i] or ""
+			local text = lines[i + 1] or ""
+			local idx = CreateTab(text)
+			if idx then
+				local tabData = tabs[idx]
+				tabData.Button.Text = name ~= "" and name or ("Tab " .. idx)
+			end
+		end
+	else
+		CreateTab("")
+	end
+	if #tabs == 0 then
+		CreateTab("")
+	end
+	if idxLine < 1 or idxLine > #tabs then idxLine = 1 end
+	SwitchToTab(idxLine)
+	return true
+end
+
+local function DeleteCurrentTab()
+	if #tabs <= 1 then return end
+	SaveCurrentTabText()
+	local deleteIndex = currentTabIndex
+	local removeTab = tabs[deleteIndex]
+	if not removeTab then return end
+	removeTab.Button:Destroy()
+	table.remove(tabs, deleteIndex)
+	if deleteIndex > #tabs then
+		currentTabIndex = #tabs
+	else
+		currentTabIndex = deleteIndex
+	end
+	if #tabs > 0 then
+		SwitchToTab(currentTabIndex)
+	else
+		TextBox.Text = ""
+	end
+	SaveConfig()
+end
+
+local function ShowDeleteConfirm()
+	if confirmOpen then return end
+	if #tabs <= 1 then return end
+	confirmOpen = true
+	local blur = Instance.new("BlurEffect")
+	blur.Size = 24
+	blur.Name = "TabDeleteBlur"
+	blur.Parent = Lighting
+	local overlay = Instance.new("Frame")
+	overlay.Size = UDim2.new(1, 0, 1, 0)
+	overlay.Position = UDim2.new(0, 0, 0, 0)
+	overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	overlay.BackgroundTransparency = 0.4
+	overlay.Active = true
+	overlay.ZIndex = 50
+	overlay.Parent = Frame
+	local overlayCorner = Instance.new("UICorner", overlay)
+	overlayCorner.CornerRadius = UDim.new(0, 10)
+	local confirmFrame = Instance.new("Frame")
+	confirmFrame.Size = UDim2.new(0, 180, 0, 90)
+	confirmFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	confirmFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	confirmFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+	confirmFrame.BorderSizePixel = 0
+	confirmFrame.ZIndex = 51
+	confirmFrame.Parent = overlay
+	local cfCorner = Instance.new("UICorner", confirmFrame)
+	cfCorner.CornerRadius = UDim.new(0, 8)
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -20, 0, 40)
+	title.Position = UDim2.new(0, 10, 0, 8)
+	title.BackgroundTransparency = 1
+	title.Text = "Are You Sure Delete This Tab ?"
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.TextSize = 14
+	title.Font = Enum.Font.SourceSansBold
+	title.TextWrapped = true
+	title.ZIndex = 52
+	title.Parent = confirmFrame
+	local YesBtn = Instance.new("TextButton")
+	YesBtn.Size = UDim2.new(0.5, -15, 0, 26)
+	YesBtn.Position = UDim2.new(0, 10, 0, 55)
+	YesBtn.Text = "Yes"
+	YesBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+	YesBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	YesBtn.TextSize = 14
+	YesBtn.Font = Enum.Font.SourceSansBold
+	YesBtn.BorderSizePixel = 0
+	YesBtn.ZIndex = 52
+	YesBtn.Parent = confirmFrame
+	local yesCorner = Instance.new("UICorner", YesBtn)
+	yesCorner.CornerRadius = UDim.new(0, 6)
+	local NoBtn = Instance.new("TextButton")
+	NoBtn.Size = UDim2.new(0.5, -15, 0, 26)
+	NoBtn.Position = UDim2.new(0.5, 5, 0, 55)
+	NoBtn.Text = "No"
+	NoBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	NoBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	NoBtn.TextSize = 14
+	NoBtn.Font = Enum.Font.SourceSansBold
+	NoBtn.BorderSizePixel = 0
+	NoBtn.ZIndex = 52
+	NoBtn.Parent = confirmFrame
+	local noCorner = Instance.new("UICorner", NoBtn)
+	noCorner.CornerRadius = UDim.new(0, 6)
+	local function CloseConfirm()
+		if blur then blur:Destroy() end
+		if overlay then overlay:Destroy() end
+		confirmOpen = false
+	end
+	YesBtn.MouseButton1Click:Connect(function()
+		CloseConfirm()
+		DeleteCurrentTab()
+	end)
+	NoBtn.MouseButton1Click:Connect(function()
+		CloseConfirm()
+	end)
+end
+
+local loaded = TryLoadConfig()
+if not loaded then
+	CreateTab("")
+	CreateTab("")
+	SwitchToTab(1)
+end
+
+TextBox.FocusLost:Connect(function()
+	if confirmOpen then return end
+	SaveCurrentTabText()
+	SaveConfig()
+end)
+
+PlusBtn.MouseButton1Click:Connect(function()
+	if confirmOpen then return end
+	SaveCurrentTabText()
+	if #tabs < maxTabs then
+		local newIndex = CreateTab("")
+		if newIndex then
+			SwitchToTab(newIndex)
+			ScrollTabsToEnd()
+			SaveConfig()
+		end
+	end
+end)
+
+MinusBtn.MouseButton1Click:Connect(function()
+	ShowDeleteConfirm()
+end)
+
+SetBtn.MouseButton1Click:Connect(function()
+	if confirmOpen then return end
+	if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+		local hrp = player.Character.HumanoidRootPart
+		TextBox.Text = string.format("%.3f, %.3f, %.3f", hrp.Position.X, hrp.Position.Y, hrp.Position.Z)
+		SaveCurrentTabText()
+		SaveConfig()
+	end
+end)
+
+TpBtn.MouseButton1Click:Connect(function()
+	if confirmOpen then return end
+	if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+		local text = TextBox.Text
+		local x, y, z = text:match("([%-%.%d]+),%s*([%-%.%d]+),%s*([%-%.%d]+)")
+		if x and y and z then
+			local pos = Vector3.new(tonumber(x), tonumber(y), tonumber(z))
+			player.Character.HumanoidRootPart.CFrame = CFrame.new(pos)
+		end
+	end
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+	if confirmOpen then return end
+	SaveCurrentTabText()
+	SaveConfig()
+	ScreenGui:Destroy()
+end)
+
+local draggingLogo = false
+local logoDragMoved = false
+local dragStart
+
+LogoBtn.InputBegan:Connect(function(input)
+	if confirmOpen then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		draggingLogo = true
+		logoDragMoved = false
+		dragStart = input.Position
+		input.Changed:Connect(function(change)
+			if change == Enum.UserInputState.End then
+				draggingLogo = false
+			end
+		end)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if draggingLogo and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		if delta.Magnitude > 4 then
+			logoDragMoved = true
+		end
+	end
+end)
+
+LogoBtn.MouseButton1Click:Connect(function()
+	if logoDragMoved then return end
+	if confirmOpen then return end
+	Frame.Visible = not Frame.Visible
+end)
